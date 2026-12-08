@@ -6,6 +6,7 @@ resource "docker_container" "lb" {
   must_run      = true
   init          = true
   memory        = 128
+  memory_swap   = 128
   security_opts = ["no-new-privileges:true"]
 
   depends_on = [docker_container.app]

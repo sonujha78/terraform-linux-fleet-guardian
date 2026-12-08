@@ -4,8 +4,10 @@ set -euo pipefail
 ROLE="${NODE_ROLE:-app}"
 
 if [ -n "${AUTHORIZED_KEY:-}" ]; then
-  echo "${AUTHORIZED_KEY}" > /home/ops/.ssh/authorized_keys
-  chmod 600 /home/ops/.ssh/authorized_keys
+  # Recreate the file on every start: works on first boot and on restarts,
+  # and needs no CAP_FOWNER (umask 077 gives mode 600 without chmod).
+  rm -f /home/ops/.ssh/authorized_keys
+  ( umask 077; printf '%s\n' "${AUTHORIZED_KEY}" > /home/ops/.ssh/authorized_keys )
   chown ops:ops /home/ops/.ssh/authorized_keys
 fi
 
@@ -21,7 +23,6 @@ if [ "${ROLE}" != "bastion" ]; then
 
   rm -f /run/nginx.pid /run/crond.pid
   service cron start >/dev/null 2>&1 || true
-  # if nginx cannot start, stay up and let the health check mark the node unhealthy
   nginx || echo "WARN: nginx failed to start" >&2
 fi
 

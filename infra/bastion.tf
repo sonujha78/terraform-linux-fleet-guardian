@@ -6,6 +6,7 @@ resource "docker_container" "bastion" {
   must_run      = true
   init          = true
   memory        = 128
+  memory_swap   = 128
   security_opts = ["no-new-privileges:true"]
 
   env = [
