@@ -1,0 +1,22 @@
+upstream app_nodes {
+%{ for name in nodes ~}
+    server ${name}:80 max_fails=2 fail_timeout=10s;
+%{ endfor ~}
+}
+
+server {
+    listen 80 default_server;
+
+    location /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "lb ok\n";
+    }
+
+    location / {
+        proxy_pass http://app_nodes;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_next_upstream error timeout http_502 http_503;
+    }
+}
