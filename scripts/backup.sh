@@ -8,9 +8,10 @@ STAMP="$(date +%F-%H%M)"
 IMAGE="${PREFIX}-base:latest"
 mkdir -p "$BACKUP_DIR"
 
-vols="$(fleet_volumes)"
+# only the app data volumes (monitoring data is disposable)
+vols="$(fleet_volumes | grep -E -- '-app-[0-9]+-data$' || true)"
 if [ -z "$vols" ]; then
-  echo "No project volumes found for workspace '${WS}'." >&2
+  echo "No app volumes found for workspace '${WS}'." >&2
   exit 1
 fi
 
@@ -22,10 +23,9 @@ for vol in $vols; do
   echo "backed up ${vol} -> backups/${archive}"
 done
 
-( cd "$BACKUP_DIR" && sha256sum ./*-"${STAMP}".tar.gz > "${STAMP}.sha256" )
+( cd "$BACKUP_DIR" && sha256sum ./fleet-"${WS}"-app-*-"${STAMP}".tar.gz > "${WS}-${STAMP}.sha256" )
 
-# retention: only this project's backup files inside backups/
 find "$BACKUP_DIR" -type f \( -name '*.tar.gz' -o -name '*.sha256' \) -mtime +"$RETENTION_DAYS" -delete
 
 logger -t fleet-backup "backup ${STAMP} complete for workspace ${WS}"
-echo "checksums: backups/${STAMP}.sha256"
+echo "checksums: backups/${WS}-${STAMP}.sha256"

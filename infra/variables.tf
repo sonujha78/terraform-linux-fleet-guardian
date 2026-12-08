@@ -32,3 +32,15 @@ variable "enable_monitoring" {
   type        = bool
   default     = false
 }
+
+variable "prometheus_port" {
+  description = "Host port (127.0.0.1) for Prometheus"
+  type        = number
+  default     = 9090
+}
+
+variable "grafana_port" {
+  description = "Host port (127.0.0.1) for Grafana"
+  type        = number
+  default     = 3000
+}

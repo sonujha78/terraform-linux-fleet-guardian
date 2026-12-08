@@ -1,6 +1,6 @@
 .RECIPEPREFIX = >
 SHELL := /usr/bin/env bash
-WS ?= $(shell terraform -chdir=infra workspace show 2>/dev/null || echo dev)
+override WS := $(shell terraform -chdir=infra workspace show 2>/dev/null || echo dev)
 VAR_FILE := envs/$(WS).tfvars
 
 .PHONY: help init plan apply destroy ssh audit backup health drift status
@@ -21,7 +21,7 @@ destroy: ## terraform destroy for current workspace
 > terraform -chdir=infra destroy -var-file=$(VAR_FILE)
 
 ssh: ## ssh into the bastion
-> ssh -F infra/.keys/ssh_config fleet-bastion
+> ssh -F infra/.keys/fleet-$(WS)_ssh_config fleet-bastion
 
 audit: ## hardening audit
 > ./scripts/harden-check.sh

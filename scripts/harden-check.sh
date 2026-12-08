@@ -9,10 +9,15 @@ bad()  { printf 'FAIL  %s\n' "$1"; fail=1; }
 echo "== Hardening audit: workspace '${WS}' =="
 for c in $(fleet_containers); do
   info=$(docker inspect "$c")
-  sshd_out=$(docker exec "$c" sshd -T 2>/dev/null || true)
 
-  grep -qi '^permitrootlogin no'        <<<"$sshd_out" && pass "$c ssh root login disabled"     || bad "$c ssh root login enabled"
-  grep -qi '^passwordauthentication no' <<<"$sshd_out" && pass "$c ssh password login disabled" || bad "$c ssh password login enabled"
+  # SSH rules apply only to the nodes that run sshd (not to monitoring containers)
+  case "$c" in
+    *-bastion|*-app-*|*-lb)
+      sshd_out=$(docker exec "$c" sshd -T 2>/dev/null || true)
+      grep -qi '^permitrootlogin no'        <<<"$sshd_out" && pass "$c ssh root login disabled"     || bad "$c ssh root login enabled"
+      grep -qi '^passwordauthentication no' <<<"$sshd_out" && pass "$c ssh password login disabled" || bad "$c ssh password login enabled"
+      ;;
+  esac
 
   jq -e '.[0].HostConfig.SecurityOpt | index("no-new-privileges:true")' <<<"$info" >/dev/null \
     && pass "$c no-new-privileges set" || bad "$c no-new-privileges missing"
