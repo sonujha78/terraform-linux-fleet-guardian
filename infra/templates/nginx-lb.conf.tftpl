@@ -1,8 +1,5 @@
-upstream app_nodes {
-%{ for name in nodes ~}
-    server ${name}:80 max_fails=2 fail_timeout=10s;
-%{ endfor ~}
-}
+# Docker's embedded DNS; "app-pool" resolves to every running app node.
+resolver 127.0.0.11 valid=5s ipv6=off;
 
 server {
     listen 80 default_server;
@@ -14,7 +11,9 @@ server {
     }
 
     location / {
-        proxy_pass http://app_nodes;
+        set $backend "http://app-pool";
+        proxy_pass $backend;
+        proxy_connect_timeout 2s;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_next_upstream error timeout http_502 http_503;

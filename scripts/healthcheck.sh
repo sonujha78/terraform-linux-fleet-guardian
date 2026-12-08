@@ -2,29 +2,21 @@
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-app_restarted=0
+heal() {
+  echo "HEAL  $1 ($2) -> docker $3"
+  logger -t fleet-health "$1 state=$2 action=$3"
+  docker "$3" "$1" >/dev/null
+}
+
 for c in $(fleet_containers); do
   state=$(docker inspect -f '{{.State.Status}}' "$c")
   health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c")
 
-  if [ "$state" != "running" ]; then
-    action="start"
-  elif [ "$health" = "unhealthy" ]; then
-    action="restart"
-  else
-    echo "OK    $c ($state/$health)"
-    continue
-  fi
-
-  echo "HEAL  $c ($state/$health) -> docker $action"
-  logger -t fleet-health "$c state=$state health=$health action=$action"
-  docker "$action" "$c" >/dev/null
-  case "$c" in *-app-*) app_restarted=1 ;; esac
+  case "$state/$health" in
+    running/healthy|running/none) echo "OK    $c ($state/$health)" ;;
+    running/starting)             echo "WAIT  $c is still starting" ;;
+    running/unhealthy)            heal "$c" "$state/$health" restart ;;
+    restarting/*)                 echo "WAIT  $c is restarting (see: docker logs $c)" ;;
+    *)                            heal "$c" "$state/$health" start ;;
+  esac
 done
-
-# the load balancer resolves upstream IPs at start, so refresh it after an app node changed
-if [ "$app_restarted" -eq 1 ]; then
-  sleep 3
-  docker exec "${PREFIX}-lb" nginx -s reload >/dev/null 2>&1 \
-    && echo "RELOAD ${PREFIX}-lb (upstreams refreshed)" || echo "WARN  could not reload ${PREFIX}-lb"
-fi

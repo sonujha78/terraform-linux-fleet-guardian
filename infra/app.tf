@@ -47,7 +47,8 @@ resource "docker_container" "app" {
 
   # private network only: no published ports
   networks_advanced {
-    name = docker_network.private.name
+    name    = docker_network.private.name
+    aliases = ["app-pool"]
   }
 
   dynamic "labels" {

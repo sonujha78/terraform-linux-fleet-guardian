@@ -10,5 +10,5 @@ locals {
 
 locals {
   # Minimal Linux capabilities needed by sshd + nginx. Everything else is dropped.
-  node_caps = ["CHOWN", "DAC_OVERRIDE", "KILL", "NET_BIND_SERVICE", "SETGID", "SETUID", "SYS_CHROOT"]
+  node_caps = ["CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETGID", "CAP_SETUID", "CAP_SYS_CHROOT"]
 }

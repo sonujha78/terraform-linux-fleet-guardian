@@ -8,6 +8,8 @@ resource "docker_container" "lb" {
   memory        = 128
   security_opts = ["no-new-privileges:true"]
 
+  depends_on = [docker_container.app]
+
   env = [
     "NODE_ROLE=lb",
     "AUTHORIZED_KEY=${trimspace(tls_private_key.fleet.public_key_openssh)}",
@@ -18,12 +20,9 @@ resource "docker_container" "lb" {
     add  = local.node_caps
   }
 
-  # nginx config is rendered from the list of app nodes
   upload {
-    file = "/etc/nginx/sites-available/default"
-    content = templatefile("${path.module}/templates/nginx-lb.conf.tftpl", {
-      nodes = docker_container.app[*].name
-    })
+    file    = "/etc/nginx/sites-available/default"
+    content = file("${path.module}/templates/nginx-lb.conf.tftpl")
   }
 
   healthcheck {
